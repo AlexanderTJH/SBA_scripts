@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLDM Tracker – Conferences &amp; EU Funding Calls</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #5d6676; --line: #e2e5eb;
+    --accent: #1f5fbf; --accent-soft: #e8f0fc; --good: #1d7a46; --warn: #b5590b; --bad: #b3261e;
+    --chip: #eef1f5; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c; --panel: #1c2027; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2d333d;
+      --accent: #6ea2f5; --accent-soft: #23324a; --good: #5cc08a; --warn: #f0a35e; --bad: #f2867d; --chip: #262b34;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 22px 28px 8px; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 8px 28px 40px; max-width: 1400px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+  .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 800px) { .kw-grid { grid-template-columns: 1fr; } header, main { padding-left: 14px; padding-right: 14px; } }
+  h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
+  h2 .count { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 30px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); border-radius: 999px; padding: 3px 4px 3px 11px; font-size: 13px; }
+  .chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 999px; }
+  .chip button:hover { background: var(--line); color: var(--bad); }
+  .empty-kw { color: var(--muted); font-size: 13px; font-style: italic; padding-top: 5px; }
+  input[type=text], input[type=search], select {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; width: 100%;
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .btn { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .note { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+  .tab[aria-selected=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .controls input[type=search] { max-width: 320px; }
+  .controls select { width: auto; }
+  .controls label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  td a:hover { text-decoration: underline; }
+  .small { color: var(--muted); font-size: 12.5px; }
+  .nowrap { white-space: nowrap; }
+  .days { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 7px; margin-top: 2px; }
+  .days.soon { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .days.mid { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+  .days.far { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+  .mk { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 7px; font-size: 12px; margin: 0 4px 4px 0; }
+  .status { display: inline-block; font-size: 12px; border-radius: 6px; padding: 1px 7px; background: var(--chip); }
+  .status.open { color: var(--good); }
+  .status.forthcoming { color: var(--warn); }
+  .msg { padding: 28px; text-align: center; color: var(--muted); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; }
+  details { font-size: 13.5px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--ink); }
+  details ul { margin: 8px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MLDM Tracker – Conferences &amp; EU Funding Calls</h1>
+  <div class="sub" id="dataInfo">Loading data…</div>
+</header>
+
+<main>
+  <section class="panel" aria-label="Keywords">
+    <div class="kw-grid">
+      <div>
+        <h2>Conference keywords <span class="count" id="confKwCount"></span></h2>
+        <div class="chips" id="confChips"></div>
+        <input type="text" id="confInput" placeholder="Add keyword and press Enter (commas for several)">
+      </div>
+      <div>
+        <h2>EU call keywords <span class="count" id="euKwCount"></span></h2>
+        <div class="chips" id="euChips"></div>
+        <input type="text" id="euInput" placeholder="Add keyword and press Enter (commas for several)">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="copyLink">Copy my keyword link</button>
+      <button class="btn" id="exportKw">Export keywords</button>
+      <button class="btn" id="importKw">Import keywords</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn" id="resetKw">Reset to defaults</button>
+      <span class="note">Your keywords are saved in this browser only.</span>
+    </div>
+    <details style="margin-top:12px">
+      <summary>How does this work?</summary>
+      <ul>
+        <li>Every Monday, a GitHub Action collects all upcoming conference deadlines and all open/forthcoming EU calls. This page filters them with <em>your</em> keywords, live in the browser.</li>
+        <li>Keywords match whole words, ignoring upper/lower case and hyphens: <em>machine learning</em> also finds “Machine-Learning”, but <em>ai</em> does not match “maintain”.</li>
+        <li>Conference keywords are matched against name, description and tags. EU keywords are matched against title, keywords, summary and full description.</li>
+        <li>Keywords are stored in this browser only. Use <strong>Copy my keyword link</strong> to open them on another computer or to share them; opening that link loads (and saves) those keywords.</li>
+        <li>Clearing browser data removes your keywords. <strong>Export keywords</strong> saves a backup file.</li>
+      </ul>
+    </details>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabConf" aria-selected="true">Conferences <span id="confTabCount"></span></button>
+    <button class="tab" role="tab" id="tabEu" aria-selected="false">EU Funding Calls <span id="euTabCount"></span></button>
+  </div>
+
+  <section class="panel">
+    <div class="controls">
+      <input type="search" id="search" placeholder="Search in results…">
+      <label><input type="checkbox" id="onlyMatches" checked> Only show keyword matches</label>
+      <select id="statusFilter" hidden>
+        <option value="">All statuses</option>
+        <option value="open">Open</option>
+        <option value="forthcoming">Forthcoming</option>
+      </select>
+      <button class="btn" id="downloadCsv" style="margin-left:auto">Download CSV</button>
+    </div>
+    <div class="table-wrap" id="results"><div class="msg">Loading…</div></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // Configuration
+  // ---------------------------------------------------------------------------
+  const DEFAULT_KEYWORDS = {
+    conferences: [
+      "adversarial", "anomaly detection", "anonymisation", "anonymization", "cybersecurity",
+      "differential privacy", "federated learning", "homomorphic encryption", "intrusion detection",
+      "poisoning", "privacy", "security", "synthetic data", "trustworthy ai",
+      "ai", "artificial intelligence", "backdoor", "cryptography", "data management",
+      "machine learning", "robust ai"
+    ],
+    eu: [
+      "adversarial", "anomaly detection", "anonymisation", "anonymization", "cybersecurity",
+      "differential privacy", "federated learning", "homomorphic encryption", "intrusion detection",
+      "poisoning", "privacy", "security", "synthetic data", "trustworthy ai",
+      "ai models"
+    ]
+  };
+  const STORAGE_KEY = "mldm-tracker-keywords-v1";
+  // Fallback location of the data, used when the page is not served from GitHub Pages
+  // (e.g. opened as a downloaded file). Update if the repository is transferred.
+  const REPO_RAW = "https://raw.githubusercontent.com/AlexanderTJH/SBA_scripts/main/";
+  const PAGES_URL = "https://alexandertjh.github.io/SBA_scripts/";
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+  let keywords = loadKeywords();
+  let data = { conferences: [], eu: [] };
+  let generated = { conferences: null, eu: null };
+  let activeTab = "conferences";
+  let lastRows = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------------------
+  // Keyword storage (browser localStorage + link hash)
+  // ---------------------------------------------------------------------------
+  function normalizeKeyword(k) {
+    return String(k).toLowerCase().replace(/[-_/]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function cleanList(list) {
+    const out = [];
+    for (const k of Array.isArray(list) ? list : []) {
+      const n = normalizeKeyword(k);
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+  function loadKeywords() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.conferences) && Array.isArray(saved.eu)) {
+        return { conferences: cleanList(saved.conferences), eu: cleanList(saved.eu) };
+      }
+    } catch (e) { /* storage unavailable or corrupt: fall back to defaults */ }
+    return { conferences: [...DEFAULT_KEYWORDS.conferences], eu: [...DEFAULT_KEYWORDS.eu] };
+  }
+  function saveKeywords() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(keywords)); }
+    catch (e) { toast("Could not save keywords in this browser (private mode?). Use the keyword link instead."); }
+  }
+  function readHash() {
+    if (!location.hash || location.hash.length < 2) return false;
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("conf") && !params.has("eu")) return false;
+    const split = (v) => (v || "").split(",").map(decodeURIComponent);
+    keywords = { conferences: cleanList(split(params.get("conf"))), eu: cleanList(split(params.get("eu"))) };
+    saveKeywords();
+    history.replaceState(null, "", location.pathname + location.search);
+    return true;
+  }
+  function keywordLink() {
+    const base = location.protocol.startsWith("http") ? location.origin + location.pathname : PAGES_URL;
+    const enc = (list) => list.map(encodeURIComponent).join(",");
+    return `${base}#conf=${enc(keywords.conferences)}&eu=${enc(keywords.eu)}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Matching
+  // ---------------------------------------------------------------------------
+  const regexCache = new Map();
+  function keywordRegex(k) {
+    if (!regexCache.has(k)) {
+      const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+      regexCache.set(k, new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u"));
+    }
+    return regexCache.get(k);
+  }
+  function matchesFor(item, list) {
+    const text = item._text;
+    return list.filter((k) => keywordRegex(k).test(text));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Data loading
+  // ---------------------------------------------------------------------------
+  async function fetchJson(path) {
+    const urls = location.protocol.startsWith("http") ? [path, REPO_RAW + path] : [REPO_RAW + path];
+    let lastErr;
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-cache" });
+        if (res.ok) return await res.json();
+        lastErr = new Error(`${res.status} for ${url}`);
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
+  }
+  function unpack(json) {
+    if (Array.isArray(json)) return { items: json, generated_at: null };
+    return { items: Array.isArray(json.items) ? json.items : [], generated_at: json.generated_at || null };
+  }
+  function prepare(items, fields) {
+    return items.map((it) => {
+      const base = it.SearchText || fields.map((f) => it[f] || "").join(" ");
+      return { ...it, _text: normalizeKeyword(base), _date: parseDate(it.Deadline) };
+    });
+  }
+  async function loadData() {
+    const [conf, eu] = await Promise.allSettled([fetchJson("data/conferences.json"), fetchJson("data/eu_calls.json")]);
+    const errors = [];
+    if (conf.status === "fulfilled") {
+      const u = unpack(conf.value);
+      data.conferences = prepare(u.items, ["Title", "FullName", "Category"]);
+      generated.conferences = u.generated_at;
+    } else errors.push("conferences");
+    if (eu.status === "fulfilled") {
+      const u = unpack(eu.value);
+      data.eu = prepare(u.items, ["Title", "Programme"]);
+      generated.eu = u.generated_at;
+    } else errors.push("EU calls");
+    const fmt = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "unknown";
+    $("dataInfo").textContent =
+      `Data updated weekly · conferences: ${fmt(generated.conferences)} · EU calls: ${fmt(generated.eu)}` +
+      (errors.length ? ` · could not load ${errors.join(" and ")}` : "");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dates
+  // ---------------------------------------------------------------------------
+  function parseDate(s) {
+    const m = String(s || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  }
+  function daysLeft(d) {
+    if (!d) return null;
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((d.getTime() - today) / 86400000);
+  }
+  function formatDeadline(raw, d) {
+    if (!d) return `<span class="small">${esc(raw || "–")}</span>`;
+    const left = daysLeft(d);
+    const cls = left <= 14 ? "soon" : left <= 45 ? "mid" : "far";
+    const label = left === 0 ? "today" : left === 1 ? "1 day" : `${left} days`;
+    const time = String(raw).match(/\d{2}:\d{2}/);
+    const dateTxt = d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    return `<div class="nowrap">${dateTxt}${time ? ` <span class="small">${time[0]}</span>` : ""}</div><span class="days ${cls}">${label}</span>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+
+  function renderChips() {
+    for (const [key, el, countEl] of [["conferences", "confChips", "confKwCount"], ["eu", "euChips", "euKwCount"]]) {
+      const list = keywords[key];
+      $(el).innerHTML = list.length
+        ? list.map((k, i) => `<span class="chip">${esc(k)}<button data-list="${key}" data-i="${i}" aria-label="Remove ${esc(k)}" title="Remove">×</button></span>`).join("")
+        : `<span class="empty-kw">No keywords – all items will be shown.</span>`;
+      $(countEl).textContent = `(${list.length})`;
+    }
+  }
+
+  function currentRows() {
+    const isConf = activeTab === "conferences";
+    const list = isConf ? keywords.conferences : keywords.eu;
+    const q = normalizeKeyword($("search").value);
+    const only = $("onlyMatches").checked && list.length > 0;
+    const status = $("statusFilter").value;
+    const rows = [];
+    for (const item of isConf ? data.conferences : data.eu) {
+      const left = daysLeft(item._date);
+      if (left !== null && left < 0) continue; // deadline passed since last scrape
+      if (!isConf && status && String(item.Status).toLowerCase() !== status) continue;
+      const matched = matchesFor(item, list);
+      if (only && !matched.length) continue;
+      if (q && !item._text.includes(q) && !normalizeKeyword(`${item.Title} ${item.TopicID || ""} ${item.Location || ""}`).includes(q)) continue;
+      rows.push({ item, matched });
+    }
+    rows.sort((a, b) => (a.item._date ? a.item._date.getTime() : Infinity) - (b.item._date ? b.item._date.getTime() : Infinity));
+    return rows;
+  }
+
+  function updateCounts() {
+    const count = (items, list) => items.filter((it) => {
+      const left = daysLeft(it._date);
+      return !(left !== null && left < 0) && (!list.length || matchesFor(it, list).length);
+    }).length;
+    $("confTabCount").textContent = `(${count(data.conferences, keywords.conferences)})`;
+    $("euTabCount").textContent = `(${count(data.eu, keywords.eu)})`;
+  }
+
+  function renderTable() {
+    const rows = currentRows();
+    lastRows = rows;
+    const isConf = activeTab === "conferences";
+    if (!rows.length) {
+      $("results").innerHTML = `<div class="msg">No results. Try other keywords, clear the search, or untick “Only show keyword matches”.</div>`;
+      return;
+    }
+    const mk = (m) => m.map((k) => `<span class="mk">${esc(k)}</span>`).join("") || `<span class="small">–</span>`;
+    const titleCell = (it, extra) => {
+      const url = safeUrl(it.Url);
+      const t = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(it.Title)}</a>` : esc(it.Title);
+      return `${t}${extra ? `<div class="small">${esc(extra)}</div>` : ""}`;
+    };
+    let html;
+    if (isConf) {
+      html = `<table><thead><tr><th>Deadline</th><th>Conference</th><th>Abstract deadline</th><th>Conference date</th><th>Location</th><th>Category</th><th>Matched keywords</th></tr></thead><tbody>` +
+        rows.map(({ item: it, matched }) => `<tr>
+          <td>${formatDeadline(it.Deadline, it._date)}</td>
+          <td>${titleCell(it, it.FullName)}</td>
+          <td class="small nowrap">${esc(it.AbstractDeadline && it.AbstractDeadline !== "N/A" ? it.AbstractDeadline : "–")}</td>
+          <td class="small">${esc(it.ConferenceDate)}</td>
+          <td class="small">${esc(it.Location)}</td>
+          <td class="small">${esc(it.Category)}</td>
+          <td>${mk(matched)}</td></tr>`).join("") + `</tbody></table>`;
+    } else {
+      html = `<table><thead><tr><th>Deadline</th><th>Call</th><th>Status</th><th>Programme</th><th>Matched keywords</th></tr></thead><tbody>` +
+        rows.map(({ item: it, matched }) => `<tr>
+          <td>${formatDeadline(it.Deadline, it._date)}</td>
+          <td>${titleCell(it, it.TopicID)}</td>
+          <td><span class="status ${esc(String(it.Status).toLowerCase())}">${esc(it.Status)}</span></td>
+          <td class="small">${esc(it.Programme)}</td>
+          <td>${mk(matched)}</td></tr>`).join("") + `</tbody></table>`;
+    }
+    $("results").innerHTML = html;
+  }
+
+  function renderAll() {
+    renderChips();
+    updateCounts();
+    renderTable();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Actions
+  // ---------------------------------------------------------------------------
+  function addKeywords(key, raw) {
+    const added = [];
+    for (const part of raw.split(",")) {
+      const k = normalizeKeyword(part);
+      if (k && !keywords[key].includes(k)) { keywords[key].push(k); added.push(k); }
+    }
+    if (added.length) { saveKeywords(); renderAll(); }
+    return added;
+  }
+
+  function toast(text) {
+    const t = $("toast");
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) { /* ignore */ }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function download(filename, content, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function toCsv() {
+    const isConf = activeTab === "conferences";
+    const cols = isConf
+      ? ["Title", "FullName", "Deadline", "AbstractDeadline", "ConferenceDate", "Location", "Category", "Url"]
+      : ["Title", "TopicID", "Deadline", "Status", "Programme", "Url"];
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [[...cols, "MatchedKeywords"].map(cell).join(",")];
+    for (const { item, matched } of lastRows) lines.push([...cols.map((c) => item[c]), matched.join(", ")].map(cell).join(","));
+    return "\ufeff" + lines.join("\r\n");
+  }
+
+  function setTab(tab) {
+    activeTab = tab;
+    $("tabConf").setAttribute("aria-selected", tab === "conferences");
+    $("tabEu").setAttribute("aria-selected", tab === "eu");
+    $("statusFilter").hidden = tab !== "eu";
+    renderTable();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Events
+  // ---------------------------------------------------------------------------
+  for (const [inputId, key] of [["confInput", "conferences"], ["euInput", "eu"]]) {
+    $(inputId).addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const added = addKeywords(key, e.target.value);
+      e.target.value = "";
+      if (!added.length) toast("Keyword already in the list");
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip button");
+    if (!b) return;
+    keywords[b.dataset.list].splice(+b.dataset.i, 1);
+    saveKeywords();
+    renderAll();
+  });
+  $("copyLink").addEventListener("click", async () => {
+    const link = keywordLink();
+    if (await copyText(link)) toast("Link copied – open it on any device to load these keywords");
+    else window.prompt("Copy this link:", link);
+  });
+  $("exportKw").addEventListener("click", () => {
+    download("mldm-keywords.json", JSON.stringify(keywords, null, 2), "application/json");
+  });
+  $("importKw").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const obj = JSON.parse(await file.text());
+      // Accept this page's format and the old SharePoint/GitHub format {conferences, eu_calls}
+      const conf = obj.conferences, eu = obj.eu || obj.eu_calls;
+      if (!Array.isArray(conf) || !Array.isArray(eu)) throw new Error("bad format");
+      keywords = { conferences: cleanList(conf), eu: cleanList(eu) };
+      saveKeywords(); renderAll();
+      toast("Keywords imported");
+    } catch (err) { toast("This file does not look like a keyword export"); }
+  });
+  $("resetKw").addEventListener("click", () => {
+    if (!confirm("Replace your keywords with the default list?")) return;
+    keywords = { conferences: [...DEFAULT_KEYWORDS.conferences], eu: [...DEFAULT_KEYWORDS.eu] };
+    saveKeywords(); renderAll();
+    toast("Default keywords restored");
+  });
+  $("tabConf").addEventListener("click", () => setTab("conferences"));
+  $("tabEu").addEventListener("click", () => setTab("eu"));
+  $("search").addEventListener("input", renderTable);
+  $("onlyMatches").addEventListener("change", renderTable);
+  $("statusFilter").addEventListener("change", renderTable);
+  $("downloadCsv").addEventListener("click", () => {
+    if (!lastRows.length) { toast("Nothing to download"); return; }
+    const stamp = new Date().toISOString().slice(0, 10);
+    download(`mldm-${activeTab === "conferences" ? "conferences" : "eu-calls"}-${stamp}.csv`, toCsv(), "text/csv;charset=utf-8");
+  });
+  window.addEventListener("hashchange", () => { if (readHash()) { renderAll(); toast("Keywords loaded from link"); } });
+
+  // ---------------------------------------------------------------------------
+  // Start
+  // ---------------------------------------------------------------------------
+  const fromLink = readHash();
+  renderChips();
+  if (fromLink) toast("Keywords loaded from link and saved in this browser");
+  loadData()
+    .catch((e) => { $("dataInfo").textContent = "Could not load data: " + e.message; })
+    .finally(renderAll);
+})();
+</script>
+</body>
+</html>
